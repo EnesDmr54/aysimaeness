@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Doğum Günü Sürprizi</title>
+<style>
+:root{
+  --bg1:#e8d9ff;
+  --bg2:#ffd6e8;
+  --card-bg:rgba(255,255,255,0.45);
+  --accent1:#ff9ad5;
+  --accent2:#b983ff;
+}
+
+/* Genel ayarlar */
+html,body{
+  height:100%;
+  margin:0;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+  background:linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 100%);
+  color:#4b5563;
+  overflow-x:hidden;
+  position: relative;
+}
+
+.wrap{
+  min-height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  position: relative;
+  z-index: 10;
+}
+
+.card{
+  backdrop-filter:blur(12px);
+  background:var(--card-bg);
+  padding:28px;
+  border-radius:18px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.18);
+  width:100%;
+  max-width:520px;
+  text-align:center;
+  border:1px solid rgba(255,255,255,0.4);
+  position: relative;
+  z-index: 10;
+}
+
+h1{margin:0 0 8px;font-size:1.6rem;color:#3a3a3a}
+p{margin:0 0 18px;color:#555}
+input[type="text"]{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.1);background:rgba(255,255,255,0.7);color:#333;font-size:1rem}
+button{margin-top:12px;padding:12px 16px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;font-weight:600;cursor:pointer;transition:0.2s}
+button:hover{opacity:0.85}
+
+.secret{display:none;margin-top:18px}
+.error{color:#d9004c;margin-top:12px}
+.heart{font-size:3.5rem;margin:14px 0}
+img{max-width:100%;border-radius:12px;margin-top:14px}
+.confetti-canvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* Balon ve kalp animasyonu */
+.flying {
+  position: fixed;
+  pointer-events: none;
+  z-index: 20;
+  animation: floatUp linear forwards;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(100vh) translateX(0) rotate(0deg) scale(1); opacity:1; }
+  100% { transform: translateY(-20vh) translateX(var(--dx)) rotate(var(--rotate)) scale(var(--scale)); opacity:0; }
+}
+
+/* Yıldız ve sparkle animasyonu */
+.star {
+  position: fixed;
+  color: white;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.8;
+  animation: twinkle linear infinite;
+}
+
+@keyframes twinkle {
+  0%,100% { opacity: 0.8; transform: scale(1) rotate(0deg);}
+  50% { opacity:0.2; transform: scale(1.3) rotate(180deg);}
+}
+
+/* Kayan Mesaj Kutusu */
+.msg-box {
+  position: fixed;
+  top: -230px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  max-width: 400px;
+  background: rgba(255,255,255,0.9);
+  backdrop-filter: blur(10px);
+  padding: 18px 20px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  border: 1px solid rgba(255,255,255,0.6);
+  transition: top 0.8s ease;
+  z-index:999;
+  display: none; /* Başlangıçta gizli */
+}
+.msg-box h3 {
+  margin-top:0;
+  font-size:1.3rem;
+  color:#b6388e;
+}
+.msg-box p {
+  color:#444;
+  font-size:1rem;
+  margin:6px 0 0;
+  line-height:1.4;
+}
+.msg-box.show {
+  top: 20px;
+}
+
+/* Küçük nota efekti */
+.note-effect {
+  position: fixed;
+  font-size: 2rem;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 0;
+  transition: transform 0.6s ease, opacity 0.6s ease;
+  z-index: 1000;
+}
+.note-effect.show {
+  transform: translate(-50%,-50%) scale(4);
+  opacity: 1;
+}
+</style>
+</head>
+
+<body>
+<canvas class="confetti-canvas" id="confetti"></canvas>
+
+<audio id="bg-music" loop>
+  <source src="muzik.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Küçük not başta gizli -->
+<div id="messageBox" class="msg-box">
+  <button id="closeNote" style="position:absolute; top:6px; right:8px; border:none; background:none; font-size:1.2rem; cursor:pointer; color:#b6388e;">×</button>
+  <h3>💌 Küçük Bir Not 💌</h3>
+  <p>
+ Seninle 2 Yılı Geride bıraktık yeri geldi güldük eğlendik yeri geldi tartıştık ama hala birlikteyiz ne olursa olsun birbirimizden vazgeçmedik buda nasıl güçlü bir ilişki olduğumuzun göstergesi nefes aldığım sürece seni hep sevicem bunu unutma iyiki varsın iyiki hayatımdasın seni çok seviyorum doğum günün kutlu olsun bitanem 💖
+  </p>
+</div>
+
+<div class="wrap">
+  <div class="card">
+
+    <h1>Enes❤️Aysima </h1>
+
+    <input id="pw" placeholder="Örnek: 24.03.2024" type="text" autocomplete="off" />
+    <button id="try">Görüntüle</button>
+    <div class="error" id="err"></div>
+
+    <div class="secret" id="secret">
+      <div class="heart">🎉🎉</div>
+      <h2>İyi ki Doğduunn ❤️</h2>
+      <p style="font-size:1.1rem; font-weight:600; color:#3a3a3a; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
+        Doğum günün kutlu olsun Sevgilim, İyiki Sen 💖
+      </p>
+      <img src="supriz.jpg" alt="Sürpriz fotoğraf" />
+      <footer style="margin-top:16px;color:#555;">Seni Çok Seviyorum. ❤️</footer>
+
+      <button id="play-music" style="margin-top:12px; padding:12px 16px; border-radius:12px; border:0; background:linear-gradient(90deg,#ff9ad5,#b983ff); color:white; font-weight:600; cursor:pointer;">
+        🎵 Şarkıyı Oynat / Durdur
+      </button>
+
+      <button id="reopenNote" style="margin-top:12px; padding:10px 16px; border-radius:12px; border:0; background:linear-gradient(90deg,#ff9ad5,#b983ff); color:white; font-weight:600; cursor:pointer;">
+        💌 Tekrar Aç
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+const CORRECT_PASSWORD = "24.03.2024";
+const playBtn = document.getElementById('play-music');
+const music = document.getElementById('bg-music');
+const messageBox = document.getElementById('messageBox');
+const closeNote = document.getElementById('closeNote');
+const reopenNote = document.getElementById('reopenNote');
+
+function normalizeDateInput(s){
+  return s.replace(/\s+/g,"").replace(/-/g,".").replace(/\//g,".").trim();
+}
+
+function tryPw(){
+  const errEl = document.getElementById('err');
+  errEl.textContent = '';
+  const raw = document.getElementById('pw').value;
+  if(!raw){ errEl.textContent = 'Lütfen bir şifre gir.'; return; }
+
+  const norm = normalizeDateInput(raw);
+
+  if(norm === CORRECT_PASSWORD){
+    window.location.hash = "#unlocked";
+    launchConfetti();
+    launchFlyingEmojis();
+    launchStars();
+    playBtn.style.display = 'inline-block';
+    setTimeout(() => {
+      messageBox.style.display = 'block';
+      messageBox.classList.add('show');
+    }, 900);
+  } else {
+    errEl.textContent = 'Yanlış şifre. Örn: 24.03.2024';
+  }
+}
+
+// Şarkı başlat/durdur
+playBtn.addEventListener('click', () => {
+  if(music.paused){
+    music.play().catch(()=>{});
+  } else {
+    music.pause();
+  }
+
+  const note = document.createElement('span');
+  note.className = 'note-effect';
+  note.textContent = '🎵';
+  document.body.appendChild(note);
+  setTimeout(() => note.classList.add('show'), 50);
+  setTimeout(() => { note.classList.remove('show'); setTimeout(()=> note.remove(), 600); }, 1000);
+});
+
+// Küçük notu kapatma
+closeNote.addEventListener('click', () => {
+  messageBox.classList.remove('show');
+  setTimeout(()=> messageBox.style.display='none', 600);
+});
+
+// Küçük notu tekrar açma
+reopenNote.addEventListener('click', () => {
+  messageBox.style.display = 'block';
+  setTimeout(() => messageBox.classList.add('show'), 50);
+});
+
+function checkHash(){
+  const pwEl = document.getElementById('pw');
+  const btnEl = document.getElementById('try');
+  const errEl = document.getElementById('err');
+  const h1El = document.querySelector('.card h1');
+  const secretEl = document.getElementById('secret');
+
+  if(window.location.hash === "#unlocked"){
+    pwEl.style.display = 'none';
+    btnEl.style.display = 'none';
+    errEl.style.display = 'none';
+    h1El.style.display = 'none';
+    secretEl.style.display = 'block';
+    playBtn.style.display = 'inline-block';
+  } else {
+    pwEl.style.display = '';
+    btnEl.style.display = '';
+    errEl.style.display = '';
+    h1El.style.display = '';
+    secretEl.style.display = 'none';
+    playBtn.style.display = 'none';
+  }
+}
+
+window.addEventListener('load', checkHash);
+window.addEventListener('hashchange', checkHash);
+document.getElementById('try').addEventListener('click', tryPw);
+document.getElementById('pw').addEventListener('keydown', e => { if(e.key==='Enter') tryPw(); });
+
+/* Konfeti */
+function launchConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  let rafId = null;
+  let pieces = [];
+  const DPR = window.devicePixelRatio || 1;
+
+  function resize(){
+    canvas.width = innerWidth * DPR;
+    canvas.height = innerHeight * DPR;
+    canvas.style.width = innerWidth+'px';
+    canvas.style.height = innerHeight+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+
+  resize();
+  window.addEventListener('resize',resize);
+
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x: Math.random()*innerWidth,
+      y: Math.random()*-innerHeight,
+      vx:(Math.random()-0.5)*5,
+      vy:2+Math.random()*4,
+      r:6+Math.random()*6,
+      rot:Math.random()*360,
+      vr:(Math.random()-0.5)*8,
+      color:`hsl(${Math.random()*360},70%,80%)`
+    });
+  }
+
+  let last = performance.now();
+  function frame(t){
+    const dt = (t-last)/1000;
+    last = t;
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for(const p of pieces){
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.03;
+      p.rot += p.vr * dt * 60;
+
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6);
+      ctx.restore();
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  rafId = requestAnimationFrame(frame);
+
+  setTimeout(()=> {
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('resize',resize);
+    canvas.width = 0;
+    canvas.height = 0;
+  },5000);
+}
+
+/* Balon ve kalp animasyonu */
+function launchFlyingEmojis() {
+  const emojis = ['🎈','🎈','🎈','💖','💖','💖'];
+  const colors = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF6EC7','#FFB86C'];
+  const count = 25;
+
+  for(let i=0;i<count;i++){
+    const span = document.createElement('span');
+    span.className = 'flying';
+    span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    
+    span.style.left = Math.random()*90 + 'vw';
+    span.style.fontSize = (32 + Math.random()*32) + 'px';
+    span.style.color = colors[Math.floor(Math.random()*colors.length)];
+    span.style.setProperty('--dx', (Math.random()*40-20)+'px');
+    span.style.setProperty('--rotate', (Math.random()*720-360)+'deg');
+    span.style.setProperty('--scale', (0.8 + Math.random()*0.5));
+    span.style.animationDuration = (6 + Math.random()*4) + 's';
+    
+    document.body.appendChild(span);
+    span.addEventListener('animationend',()=>{ span.remove(); });
+  }
+}
+
+/* Dönen ve parlayan yıldızlar (arka planda) */
+function launchStars() {
+  const starCount = 30;
+  for(let i=0;i<starCount;i++){
+    const star = document.createElement('span');
+    star.className = 'star';
+    star.textContent = '⭐';
+    star.style.left = Math.random()*100 + 'vw';
+    star.style.top = Math.random()*80 + 'vh';
+    star.style.fontSize = (10 + Math.random()*10) + 'px';
+    star.style.animationDuration = (2 + Math.random()*3) + 's';
+    document.body.appendChild(star);
+  }
+}
+</script>
+</body>
+</html>
